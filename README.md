@@ -19,7 +19,7 @@ Static informational website for RefundWatch, published via GitHub Pages from `m
 - [x] Draft banners removed and an effective date added (PR #2, 2026-11-20) — before legal review; see audit §13.
 - [x] Confirm public HTTPS access to all four pages (HTTP 200, 2026-12-10).
 - [ ] Link the pages from the app (Settings About & Legal).
-- [ ] Decide how to date and announce material policy changes.
+- [ ] Assess the 2026-12 changes (audit §13.5): materiality, revision date, effective date, archiving of prior versions and user notification.
 
 The legal pages are publicly served by GitHub Pages from `main`, but publication is not legal approval: no legal/compliance review or approval is recorded. Retention decisions and the deletion-marker expiry are incorporated. Third-party/App Store disclosure reconciliation, legal review and Product Owner legal approval of the displayed effective date remain open. Audit §13 records the current state.
 
