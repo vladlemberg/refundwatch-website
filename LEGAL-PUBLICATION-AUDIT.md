@@ -1,7 +1,10 @@
 # RefundWatch — Legal Publication Audit
 
 **Author:** Codex · **Date:** 2026-11-18 (America/Denver) · **Version:** 1.0  
-**Status:** Audit completed; publication blocked. **Final recommendation: NOT READY.**
+**Status (current, 2026-12-10):** The pages are **published** — GitHub Pages serves them from `main` since website PR #1 was merged on 2026-11-20 — but they are **not legally approved**: no legal/compliance review or approval is recorded. **Recommendation on legal readiness: NOT READY.** See §13; the status lines in §§1–12 are historical.
+
+> **Update 2026-12-10 — publication state and app behavior at `51393ac`.** See §13. Publication (actual) and legal approval (not established) are now recorded separately. Privacy/Terms/Support wording was aligned with merchant aliases, current matching rules and user-initiated checks.
+>
 
 > **Update 2026-11-19 — operator and deletion-marker expiry.** See §12. Operator is now Astora LLC; the deletion-marker expiry is deployed in Production.
 >
@@ -9,7 +12,7 @@
 >
 > **Update 2026-11-18 — owner decisions incorporated.** Section 11 records the product owner's approved legal and retention decisions, the resulting Privacy/Terms/Support changes, policy-versus-implementation discrepancies and the updated blocker status. Rows in §2 whose paragraphs changed are superseded by §11; their line numbers refer to the earlier revision. Recommendation remained **NOT READY**: the operator then proposed (a name since superseded; see §12) was not registered.
 
-Privacy Policy v1.0 and Terms of Service v1.0 are intended publication versions, not approved/effective policies. Existing website PR [#1](https://github.com/vladlemberg/refundwatch-website/pull/1) must remain Draft. This report authorizes neither merge nor deployment.
+*Historical (2026-11-18/19):* Privacy Policy v1.0 and Terms of Service v1.0 are intended publication versions, not approved/effective policies. Existing website PR [#1](https://github.com/vladlemberg/refundwatch-website/pull/1) must remain Draft. This report authorizes neither merge nor deployment. *Superseded by events: PR #1 was merged on 2026-11-20 and the pages are live; see §13.*
 
 ## 1. Scope, revisions and evidence limits
 
@@ -345,3 +348,59 @@ Website base: branch `feature/refundwatch-legal-pages-v1` at `daae37c52034db1836
 | B9 | Open: URLs, in-app link, effective date, Product Owner approval. |
 
 **Recommendation: NOT READY FOR LEGAL PUBLICATION** until B3, B7 and B9 are resolved and legal/compliance review confirms that the B1 public contact details (company name, Colorado, United States, support email) are sufficient. No address needs to be added. Ready for independent QA of the text.
+
+## 13. Publication state and application alignment (2026-12-10)
+
+Website base: `main` at `a06683a47cd8085a9482f13f864683e7ffac9c5c` (after PRs #1–#3). App source: `refund-watch` `main` at `51393ac69028f04691902473245132f651927ac1` (refund-watch PR #43). Static source review only; no build, test, Plaid or Production check was run for this update.
+
+### 13.1 Publication versus legal approval
+
+| Item | State |
+| --- | --- |
+| Publication | **Actual.** PR #1 merged 2026-11-20 (`3af8a93`); PR #2 (`0b30e37`) removed the Draft banners and internal review notices and added "Effective date: November 19, 2026"; PR #3 (`a06683a`) changed only the homepage. GitHub Pages (legacy build, `main` / root, no custom domain) serves all four pages over HTTPS (HTTP 200 on 2026-12-10). |
+| Legal approval | **Not established.** No legal/compliance review, PO legal approval or approval of the displayed effective date is recorded in this repository. Publication is not evidence of legal approval. |
+| Live site | Left unchanged by this update (PO instruction, 2026-12-10). Changes in §13.3 exist only on a local branch until separately approved, pushed and merged. |
+
+### 13.2 Canonical URLs
+
+Existing live URLs (served from `main`):
+
+- Home: `https://vladlemberg.github.io/refundwatch-website/`
+- Privacy Policy: `https://vladlemberg.github.io/refundwatch-website/privacy.html`
+- Terms of Service: `https://vladlemberg.github.io/refundwatch-website/terms.html`
+- Support: `https://vladlemberg.github.io/refundwatch-website/support.html`
+
+No custom domain is configured or planned. The app at `51393ac` does not yet link to these pages (Settings About & Legal is not implemented).
+
+### 13.3 Wording aligned with the app
+
+| Topic | Change | Evidence at `51393ac` |
+| --- | --- | --- |
+| Bank disconnection | Privacy §10 and Terms §4 state that Disconnect starts from one account but applies to its whole Plaid connection; no partial removal. Existing Item-level wording kept. | `functions/src/connection.js` `disconnectAccount` resolves the saved account's Item and calls `disconnectBank` (`/item/remove`, then all of the Item's accounts removed); commit `fa367ae` (RW-42, product decision 2026-11-03) replaced per-account removal. A connection's only account is removed by the same Item revocation. |
+| Merchant aliases | Privacy §2, §5, §10; Terms §6; Support: aliases are learned after confirming a possible match with a different merchant name, can be added and deleted individually in Settings → Merchant aliases, stay in local account files, are not uploaded or shared, and deletion affects future checks only. | `refund-watch/Core/LocalMerchantAlias.swift`; `RefundStore.addLocalAlias`/`removeLocalAlias` change only the merchant catalog, never refunds; account-directory removal in `refund-watch/Core/AccountDeletion.swift`. RW-70 opt-in sharing is **not** on `main`. |
+| Matching | "Ambiguous or amount-mismatched credits require review" was incorrect: credits for a different amount are never paired. Pages now describe exact amount, destination account, posting on/after the refund's date, unclaimed credit, automatic confirmation only for a sole merchant-verified credit, review otherwise, durable rejection, and release of a deleted refund's claim. | `RefundMatching.swift` `makePlan` documentation (exact integer cents, request day through today, phases A/B); `RefundStore.delete` → `releaseTransactions`; RW-77 rejection; RW-65 claim release. |
+| Bank information retrieval | Privacy §5 (unchanged): Plaid/institution may update data on their own schedule; RefundWatch receives no update notifications and reads *transaction* information only when the user requests a check. Terms §5 and Support now separate this from *account metadata*: account and institution details are retrieved from Plaid when a bank is connected or an interrupted connection is resumed, independently of refund checks. | Transactions: `functions/src/transactions.js:35` (`/transactions/get`) behind `listPlaidCredits`; `ContentView.checkRefunds` fetches on explicit request only. Account metadata: `finishConnection` in `functions/src/connection.js:263-268` calls `/accounts/get` and `loadInstitution` (`/institutions/get_by_id`, cached) for `connectPlaidAccounts` and `resumePlaidConnection`; `listPlaidAccounts` returns saved backend records without calling Plaid. No webhook in `functions/src`; the production `plaid-client.js:23` allowlist has no refresh or sync endpoint. Sandbox-only acceptance tooling (`sandbox-refund-operator.js`, disabled unless Sandbox tooling is enabled) is out of scope. |
+
+Not described as implemented: background refund detection, paid-refresh prevention, subscriptions, alias sharing.
+
+### 13.4 Blocker status
+
+| ID | Status |
+| --- | --- |
+| B1 | Unchanged: Astora LLC, Colorado, United States and refundwatch.support@gmail.com are consistent on all four pages; legal sufficiency pending review. |
+| B3, B4, B6, B7, B8 | Unchanged from §12.3. |
+| B9 | **Partly overtaken:** canonical URLs exist and are live (§13.2). Still open: in-app links, legal approval of the effective date and of publication, and the change assessment in §13.5 (the displayed effective date was not changed by this update). |
+
+**Recommendation: NOT READY on legal approval.** The pages are published, so publication is no longer a future gate; legal/compliance review, the open blockers and a decision on dating these changes remain required.
+
+### 13.5 Nature of the 2026-12 changes (materiality not assessed)
+
+This update does not conclude whether any change is material. The changes fall into three kinds:
+
+| Kind | Changes |
+| --- | --- |
+| Factual correction | Credits for a different amount are never matched; the earlier statement that amount-mismatched credits "require review" was incorrect. |
+| Clarification of existing behavior | Disconnect applies to the selected account's whole Plaid connection (RW-42); transaction checks are user-initiated, while account metadata is retrieved at connection and resume; matching conditions, automatic versus reviewed confirmation, durable rejection and claim release on refund deletion. |
+| Disclosure of newer functionality | Private merchant aliases (RW-69, RW-84): learned when a confirmed possible match has a different merchant name, if the alias is valid and nonconflicting (not guaranteed; a failed alias save leaves the refund Received), manual add and individual deletion, local-only storage, removal with local account data. |
+
+**Pending assessment (legal/PO):** materiality of each change; revision ("last updated") date; whether the effective date changes (currently November 19, 2026, deliberately unchanged); archiving of the superseded published versions; and whether and how users must be notified.
